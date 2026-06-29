@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Selection Dashboard</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #e2e8f0;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #718096;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #2d3748;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 8px;
+            padding: 16px;
+            border-left: 4px solid #667eea;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #718096;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .metric-status {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        .status-good {
+            color: #22863a;
+        }
+
+        .status-warning {
+            color: #b08500;
+        }
+
+        .status-danger {
+            color: #cb2431;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, #ffffff 0%, #f7fafc 100%);
+            border-radius: 8px;
+            padding: 16px;
+            border-top: 4px solid #667eea;
+        }
+
+        .summary-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 12px;
+        }
+
+        .summary-score {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .score-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .recommendation-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .recommendation-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .recommendation-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .recommendation-text {
+            font-size: 14px;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .classification-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .classification-item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+
+        .classification-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .classification-item.active .check {
+            display: inline-block;
+        }
+
+        .check {
+            display: none;
+            margin-left: 8px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .header-subtitle {
+            font-size: 14px;
+            color: #718096;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px 20px;
+            color: #718096;
+        }
+
+        @media (max-width: 768px) {
+            .card {
+                padding: 16px;
+            }
+
+            .tabs {
+                gap: 8px;
+            }
+
+            .tab-btn {
+                padding: 10px 16px;
+                font-size: 13px;
+            }
+
+            .metric-value {
+                font-size: 18px;
+            }
+
+            .input-group {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+
+            .header-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        function StockDashboard() {
+            const [activeTab, setActiveTab] = useState('basic');
+            const [showSummary, setShowSummary] = useState(false);
+            const chartRef = useRef(null);
+            const [chartInstance, setChartInstance] = useState(null);
+
+            const [formData, setFormData] = useState({
+                // Basic Information
+                companyName: '',
+                stockSymbol: '',
+                sector: '',
+                industry: '',
+                marketCap: '',
+                currentPrice: '',
+                high52Week: '',
+                low52Week: '',
+
+                // Business Analysis
+                businessModel: '',
+                competitiveAdvantage: 'Moderate',
+                marketLeadership: 'Follower',
+                industryGrowth: 'Moderate',
+                businessRisk: 'Moderate',
+
+                // Financial Analysis
+                revenueGrowth: '',
+                profitGrowth: '',
+                eps: '',
+                roe: '',
+                roce: '',
+                debtToEquity: '',
+                freeCashFlow: '',
+                operatingMargin: '',
+                netMargin: '',
+
+                // Valuation Analysis
+                peRatio: '',
+                pbRatio: '',
+                pegRatio: '',
+                evEbitda: '',
+
+                // Dividend Analysis
+                dividendYield: '',
+                payoutRatio: '',
+                dividendGrowthRate: '',
+                dividendHistory: '',
+
+                // Technical Analysis
+                trend: 'Neutral',
+                ema50: '',
+                ema200: '',
+                rsi: '',
+                macd: 'Neutral',
+                volumeAnalysis: 'Average',
+                supportLevel: '',
+                resistanceLevel: '',
+
+                // Risk Analysis
+                beta: '',
+                volatility: '',
+                promoterHolding: '',
+                promoterPledge: '',
+                fiiHolding: '',
+                diiHolding: ''
+            });
+
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+
+            const getQualityScore = () => {
+                let score = 0;
+                let maxScore = 0;
+
+                // ROE assessment
+                if (formData.roe) {
+                    const roe = parseFloat(formData.roe);
+                    if (roe >= 20) score += 20;
+                    else if (roe >= 15) score += 15;
+                    else if (roe >= 10) score += 10;
+                    maxScore += 20;
+                }
+
+                // ROCE assessment
+                if (formData.roce) {
+                    const roce = parseFloat(formData.roce);
+                    if (roce >= 20) score += 20;
+                    else if (roce >= 15) score += 15;
+                    else if (roce >= 10) score += 10;
+                    maxScore += 20;
+                }
+
+                // Revenue and Profit Growth
+                if (formData.revenueGrowth) {
+                    const revGrowth = parseFloat(formData.revenueGrowth);
+                    if (revGrowth >= 15) score += 10;
+                    else if (revGrowth >= 10) score += 7;
+                    else if (revGrowth >= 5) score += 5;
+                    maxScore += 10;
+                }
+
+                // Competitive Advantage
+                const moatScores = { 'Strong': 15, 'Moderate': 10, 'Weak': 5 };
+                score += moatScores[formData.competitiveAdvantage] || 0;
+                maxScore += 15;
+
+                // Market Leadership
+                const leadershipScores = { 'Leader': 15, 'Strong Challenger': 10, 'Follower': 5 };
+                score += leadershipScores[formData.marketLeadership] || 0;
+                maxScore += 15;
+
+                // Business Risk
+                const riskScores = { 'Low': 15, 'Moderate': 10, 'High': 5 };
+                score += riskScores[formData.businessRisk] || 0;
+                maxScore += 15;
+
+                return maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+            };
+
+            const getFinancialHealth = () => {
+                let score = 0;
+                let maxScore = 0;
+
+                // Debt to Equity
+                if (formData.debtToEquity) {
+                    const de = parseFloat(formData.debtToEquity);
+                    if (de <= 1) score += 25;
+                    else if (de <= 1.5) score += 20;
+                    else if (de <= 2) score += 15;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                // Net Margin
+                if (formData.netMargin) {
+                    const margin = parseFloat(formData.netMargin);
+                    if (margin >= 15) score += 25;
+                    else if (margin >= 10) score += 20;
+                    else if (margin >= 5) score += 15;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                // Free Cash Flow
+                if (formData.freeCashFlow) {
+                    const fcf = parseFloat(formData.freeCashFlow);
+                    if (fcf > 0) score += 25;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                // Operating Margin
+                if (formData.operatingMargin) {
+                    const opMargin = parseFloat(formData.operatingMargin);
+                    if (opMargin >= 15) score += 25;
+                    else if (opMargin >= 10) score += 20;
+                    else if (opMargin >= 5) score += 15;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                return maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+            };
+
+            const getValuationStatus = () => {
+                let undervalued = 0;
+                let overvalued = 0;
+
+                // P/E Ratio assessment
+                if (formData.peRatio) {
+                    const pe = parseFloat(formData.peRatio);
+                    if (pe < 15) undervalued += 2;
+                    else if (pe > 25) overvalued += 2;
+                }
+
+                // P/B Ratio assessment
+                if (formData.pbRatio) {
+                    const pb = parseFloat(formData.pbRatio);
+                    if (pb < 1.5) undervalued += 2;
+                    else if (pb > 3) overvalued += 2;
+                }
+
+                // PEG Ratio assessment
+                if (formData.pegRatio) {
+                    const peg = parseFloat(formData.pegRatio);
+                    if (peg < 1) undervalued += 2;
+                    else if (peg > 2) overvalued += 2;
+                }
+
+                // EV/EBITDA assessment
+                if (formData.evEbitda) {
+                    const ev = parseFloat(formData.evEbitda);
+                    if (ev < 10) undervalued += 2;
+                    else if (ev > 20) overvalued += 2;
+                }
+
+                if (undervalued > overvalued) return 'Undervalued';
+                if (overvalued > undervalued) return 'Overvalued';
+                return 'Fairly Valued';
+            };
+
+            const getDividendStrength = () => {
+                let score = 0;
+                let maxScore = 0;
+
+                if (formData.dividendYield) {
+                    const yld = parseFloat(formData.dividendYield);
+                    if (yld >= 3) score += 25;
+                    else if (yld >= 2) score += 20;
+                    else if (yld >= 1) score += 15;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                if (formData.payoutRatio) {
+                    const payout = parseFloat(formData.payoutRatio);
+                    if (payout >= 20 && payout <= 60) score += 25;
+                    else if (payout >= 15 && payout <= 75) score += 20;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                if (formData.dividendGrowthRate) {
+                    const growth = parseFloat(formData.dividendGrowthRate);
+                    if (growth >= 15) score += 25;
+                    else if (growth >= 10) score += 20;
+                    else if (growth >= 5) score += 15;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                if (formData.dividendHistory) {
+                    score += 25;
+                    maxScore += 25;
+                }
+
+                return maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+            };
+
+            const getTechnicalStrength = () => {
+                let score = 0;
+                let maxScore = 0;
+
+                // Trend assessment
+                const trendScores = { 'Uptrend': 25, 'Neutral': 15, 'Downtrend': 5 };
+                score += trendScores[formData.trend] || 0;
+                maxScore += 25;
+
+                // RSI assessment
+                if (formData.rsi) {
+                    const rsi = parseFloat(formData.rsi);
+                    if (rsi >= 40 && rsi <= 60) score += 25;
+                    else if (rsi >= 30 && rsi <= 70) score += 20;
+                    else score += 5;
+                    maxScore += 25;
+                }
+
+                // MACD assessment
+                const macdScores = { 'Bullish': 25, 'Neutral': 15, 'Bearish': 5 };
+                score += macdScores[formData.macd] || 0;
+                maxScore += 25;
+
+                // Volume assessment
+                const volScores = { 'High': 25, 'Average': 15, 'Low': 5 };
+                score += volScores[formData.volumeAnalysis] || 0;
+                maxScore += 25;
+
+                return maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+            };
+
+            const getRiskLevel = () => {
+                let riskScore = 0;
+                let maxScore = 0;
+
+                // Beta assessment
+                if (formData.beta) {
+                    const beta = parseFloat(formData.beta);
+                    if (beta <= 0.8) riskScore += 0;
+                    else if (beta <= 1) riskScore += 2;
+                    else if (beta <= 1.3) riskScore += 4;
+                    else riskScore += 6;
+                    maxScore += 6;
+                }
+
+                // Volatility assessment
+                if (formData.volatility) {
+                    const vol = parseFloat(formData.volatility);
+                    if (vol <= 20) riskScore += 0;
+                    else if (vol <= 30) riskScore += 2;
+                    else if (vol <= 40) riskScore += 4;
+                    else riskScore += 6;
+                    maxScore += 6;
+                }
+
+                // Promoter Pledge assessment
+                if (formData.promoterPledge) {
+                    const pledge = parseFloat(formData.promoterPledge);
+                    if (pledge > 50) riskScore += 6;
+                    else if (pledge > 25) riskScore += 4;
+                    else if (pledge > 0) riskScore += 2;
+                    maxScore += 6;
+                }
+
+                // Debt to Equity
+                if (formData.debtToEquity) {
+                    const de = parseFloat(formData.debtToEquity);
+                    if (de > 2) riskScore += 6;
+                    else if (de > 1.5) riskScore += 4;
+                    else if (de > 1) riskScore += 2;
+                    maxScore += 6;
+                }
+
+                const riskPercent = maxScore > 0 ? (riskScore / maxScore) * 100 : 0;
+                if (riskPercent < 33) return 'Low';
+                if (riskPercent < 67) return 'Medium';
+                return 'High';
+            };
+
+            const getInvestmentClassification = () => {
+                const qualityScore = getQualityScore();
+                const revenueGrowth = parseFloat(formData.revenueGrowth) || 0;
+                const dividendYield = parseFloat(formData.dividendYield) || 0;
+                const valuation = getValuationStatus();
+
+                const classifications = [];
+
+                if (qualityScore >= 70 && revenueGrowth >= 10 && valuation !== 'Overvalued') {
+                    classifications.push('Long-Term Investment');
+                }
+
+                if (revenueGrowth >= 15 && qualityScore >= 65) {
+                    classifications.push('Growth Stock');
+                }
+
+                if (valuation === 'Undervalued' && qualityScore >= 60) {
+                    classifications.push('Value Stock');
+                }
+
+                if (dividendYield >= 3 && parseFloat(formData.payoutRatio) <= 60) {
+                    classifications.push('Dividend Stock');
+                }
+
+                return classifications.length > 0 ? classifications : ['Speculative Stock'];
+            };
+
+            const getRecommendation = () => {
+                const qualityScore = getQualityScore();
+                const financialHealth = getFinancialHealth();
+                const valuation = getValuationStatus();
+                const technicalStrength = getTechnicalStrength();
+                const riskLevel = getRiskLevel();
+
+                let score = 0;
+
+                // Quality scoring
+                if (qualityScore >= 80) score += 3;
+                else if (qualityScore >= 60) score += 2;
+                else if (qualityScore >= 40) score += 1;
+
+                // Financial health scoring
+                if (financialHealth >= 80) score += 3;
+                else if (financialHealth >= 60) score += 2;
+                else if (financialHealth >= 40) score += 1;
+
+                // Valuation scoring
+                if (valuation === 'Undervalued') score += 3;
+                else if (valuation === 'Fairly Valued') score += 2;
+
+                // Technical scoring
+                if (technicalStrength >= 70) score += 2;
+                else if (technicalStrength >= 50) score += 1;
+
+                // Risk adjustment
+                if (riskLevel === 'High') score -= 2;
+                else if (riskLevel === 'Medium') score -= 1;
+
+                if (score >= 11) return 'Strong Buy';
+                if (score >= 9) return 'Buy';
+                if (score >= 6) return 'Hold';
+                if (score >= 4) return 'Watchlist';
+                if (score >= 2) return 'Sell';
+                return 'Avoid';
+            };
+
+            const getStatusColor = (value, thresholds = {}) => {
+                if (value >= (thresholds.high || 70)) return 'status-good';
+                if (value >= (thresholds.medium || 40)) return 'status-warning';
+                return 'status-danger';
+            };
+
+            const getProgressColor = (value, thresholds = {}) => {
+                if (value >= (thresholds.high || 70)) return '#22c55e';
+                if (value >= (thresholds.medium || 40)) return '#f59e0b';
+                return '#ef4444';
+            };
+
+            const handleGenerateSummary = () => {
+                if (!formData.companyName || !formData.stockSymbol) {
+                    alert('Please fill in at least Company Name and Stock Symbol');
+                    return;
+                }
+                setShowSummary(true);
+            };
+
+            const handleClearForm = () => {
+                setFormData({
+                    companyName: '',
+                    stockSymbol: '',
+                    sector: '',
+                    industry: '',
+                    marketCap: '',
+                    currentPrice: '',
+                    high52Week: '',
+                    low52Week: '',
+                    businessModel: '',
+                    competitiveAdvantage: 'Moderate',
+                    marketLeadership: 'Follower',
+                    industryGrowth: 'Moderate',
+                    businessRisk: 'Moderate',
+                    revenueGrowth: '',
+                    profitGrowth: '',
+                    eps: '',
+                    roe: '',
+                    roce: '',
+                    debtToEquity: '',
+                    freeCashFlow: '',
+                    operatingMargin: '',
+                    netMargin: '',
+                    peRatio: '',
+                    pbRatio: '',
+                    pegRatio: '',
+                    evEbitda: '',
+                    dividendYield: '',
+                    payoutRatio: '',
+                    dividendGrowthRate: '',
+                    dividendHistory: '',
+                    trend: 'Neutral',
+                    ema50: '',
+                    ema200: '',
+                    rsi: '',
+                    macd: 'Neutral',
+                    volumeAnalysis: 'Average',
+                    supportLevel: '',
+                    resistanceLevel: '',
+                    beta: '',
+                    volatility: '',
+                    promoterHolding: '',
+                    promoterPledge: '',
+                    fiiHolding: '',
+                    diiHolding: ''
+                });
+                setShowSummary(false);
+            };
+
+            const handlePrint = () => {
+                window.print();
+            };
+
+            if (showSummary) {
+                const qualityScore = getQualityScore();
+                const financialHealth = getFinancialHealth();
+                const valuation = getValuationStatus();
+                const dividendStrength = getDividendStrength();
+                const technicalStrength = getTechnicalStrength();
+                const riskLevel = getRiskLevel();
+                const classification = getInvestmentClassification();
+                const recommendation = getRecommendation();
+
+                return (
+                    <div className="dashboard-container">
+                        <div className="header">
+                            <div className="header-title">{formData.companyName} ({formData.stockSymbol})</div>
+                            <div className="header-subtitle">Stock Selection Analysis Report</div>
+                        </div>
+
+                        <div className="card">
+                            <div className="card-title">Stock Overview</div>
+                            <div className="metric-grid">
+                                <div className="metric-card">
+                                    <div className="metric-label">Current Price</div>
+                                    <div className="metric-value">₹{formData.currentPrice}</div>
+                                </div>
+                                <div className="metric-card">
+                                    <div className="metric-label">Market Cap</div>
+                                    <div className="metric-value">{formData.marketCap}</div>
+                                </div>
+                                <div className="metric-card">
+                                    <div className="metric-label">Sector</div>
+                                    <div className="metric-value" style={{fontSize: '16px'}}>{formData.sector}</div>
+                                </div>
+                                <div className="metric-card">
+                                    <div className="metric-label">52-Week Range</div>
+                                    <div className="metric-value" style={{fontSize: '16px'}}>₹{formData.low52Week} - ₹{formData.high52Week}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="card-title">Analysis Summary</div>
+                            <div className="summary-section">
+                                <div className="summary-box">
+                                    <div className="summary-title">Business Quality</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value">{qualityScore}</div>
+                                            <div className="progress-bar">
+                                                <div className="progress-fill" style={{width: `${qualityScore}%`, background: getProgressColor(qualityScore)}}></div>
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>/ 100</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="summary-box">
+                                    <div className="summary-title">Financial Health</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value">{financialHealth}</div>
+                                            <div className="progress-bar">
+                                                <div className="progress-fill" style={{width: `${financialHealth}%`, background: getProgressColor(financialHealth)}}></div>
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>/ 100</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="summary-box">
+                                    <div className="summary-title">Valuation Status</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value" style={{fontSize: '20px', color: valuation === 'Undervalued' ? '#22863a' : valuation === 'Overvalued' ? '#cb2431' : '#b08500'}}>
+                                                {valuation}
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>P/E: {formData.peRatio || 'N/A'}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="summary-box">
+                                    <div className="summary-title">Dividend Strength</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value">{dividendStrength}</div>
+                                            <div className="progress-bar">
+                                                <div className="progress-fill" style={{width: `${dividendStrength}%`, background: getProgressColor(dividendStrength)}}></div>
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>/ 100</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="summary-box">
+                                    <div className="summary-title">Technical Strength</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value">{technicalStrength}</div>
+                                            <div className="progress-bar">
+                                                <div className="progress-fill" style={{width: `${technicalStrength}%`, background: getProgressColor(technicalStrength)}}></div>
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>/ 100</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="summary-box">
+                                    <div className="summary-title">Overall Risk Level</div>
+                                    <div className="summary-score">
+                                        <div>
+                                            <div className="score-value" style={{fontSize: '20px', color: riskLevel === 'Low' ? '#22863a' : riskLevel === 'Medium' ? '#b08500' : '#cb2431'}}>
+                                                {riskLevel}
+                                            </div>
+                                            <div className="score-label" style={{marginTop: '8px'}}>Beta: {formData.beta || 'N/A'}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="card-title">Investment Classification</div>
+                            <div className="classification-grid">
+                                {['Long-Term Investment', 'Growth Stock', 'Value Stock', 'Dividend Stock'].map(cls => (
+                                    <div key={cls} className={`classification-item ${classification.includes(cls) ? 'active' : ''}`}>
+                                        {cls}
+                                        {classification.includes(cls) && <span className="check">✓</span>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="recommendation-box">
+                            <div className="recommendation-title">Investment Recommendation</div>
+                            <div className="recommendation-value">{recommendation}</div>
+                            <div className="recommendation-text">
+                                Based on comprehensive analysis of business quality, financial strength, valuation, technical indicators, and risk profile.
+                            </div>
+                        </div>
+
+                        <div className="card" style={{marginTop: '24px'}}>
+                            <div className="button-group">
+                                <button className="btn btn-secondary" onClick={() => setShowSummary(false)}>← Back to Form</button>
+                                <button className="btn btn-secondary" onClick={handleClearForm}>Clear All Data</button>
+                                <button className="btn btn-primary" onClick={handlePrint}>Print Report</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="dashboard-container">
+                    <div className="header">
+                        <div className="header-title">📊 Stock Selection Dashboard</div>
+                        <div className="header-subtitle">Comprehensive analysis for long-term investors</div>
+                    </div>
+
+                    <div className="card">
+                        <div className="tabs">
+                            <button className={`tab-btn ${activeTab === 'basic' ? 'active' : ''}`} onClick={() => setActiveTab('basic')}>Basic Info</button>
+                            <button className={`tab-btn ${activeTab === 'business' ? 'active' : ''}`} onClick={() => setActiveTab('business')}>Business</button>
+                            <button className={`tab-btn ${activeTab === 'financial' ? 'active' : ''}`} onClick={() => setActiveTab('financial')}>Financial</button>
+                            <button className={`tab-btn ${activeTab === 'valuation' ? 'active' : ''}`} onClick={() => setActiveTab('valuation')}>Valuation</button>
+                            <button className={`tab-btn ${activeTab === 'dividend' ? 'active' : ''}`} onClick={() => setActiveTab('dividend')}>Dividend</button>
+                            <button className={`tab-btn ${activeTab === 'technical' ? 'active' : ''}`} onClick={() => setActiveTab('technical')}>Technical</button>
+                            <button className={`tab-btn ${activeTab === 'risk' ? 'active' : ''}`} onClick={() => setActiveTab('risk')}>Risk</button>
+                        </div>
+
+                        {/* Basic Information Tab */}
+                        <div className={`tab-content ${activeTab === 'basic' ? 'active' : ''}`}>
+                            <div className="card-title">Basic Information</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Company Name *</label>
+                                    <input type="text" name="companyName" className="form-input" value={formData.companyName} onChange={handleInputChange} placeholder="e.g., Reliance Industries" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Stock Symbol *</label>
+                                    <input type="text" name="stockSymbol" className="form-input" value={formData.stockSymbol} onChange={handleInputChange} placeholder="e.g., RELIANCE" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Sector</label>
+                                    <input type="text" name="sector" className="form-input" value={formData.sector} onChange={handleInputChange} placeholder="e.g., Energy" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Industry</label>
+                                    <input type="text" name="industry" className="form-input" value={formData.industry} onChange={handleInputChange} placeholder="e.g., Oil & Gas" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Market Capitalization (in Cr)</label>
+                                    <input type="text" name="marketCap" className="form-input" value={formData.marketCap} onChange={handleInputChange} placeholder="e.g., 18,50,000" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Current Market Price (₹)</label>
+                                    <input type="number" name="currentPrice" className="form-input" value={formData.currentPrice} onChange={handleInputChange} placeholder="e.g., 2850" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">52-Week High (₹)</label>
+                                    <input type="number" name="high52Week" className="form-input" value={formData.high52Week} onChange={handleInputChange} placeholder="e.g., 3100" step="0.01" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">52-Week Low (₹)</label>
+                                    <input type="number" name="low52Week" className="form-input" value={formData.low52Week} onChange={handleInputChange} placeholder="e.g., 2400" step="0.01" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Business Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'business' ? 'active' : ''}`}>
+                            <div className="card-title">Business Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Business Model</label>
+                                    <select name="businessModel" className="form-select" value={formData.businessModel} onChange={handleInputChange}>
+                                        <option value="">Select...</option>
+                                        <option value="B2B">B2B</option>
+                                        <option value="B2C">B2C</option>
+                                        <option value="Hybrid">Hybrid</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Competitive Advantage (Moat)</label>
+                                    <select name="competitiveAdvantage" className="form-select" value={formData.competitiveAdvantage} onChange={handleInputChange}>
+                                        <option value="Strong">Strong</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="Weak">Weak</option>
+                                    </select>
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Market Leadership</label>
+                                    <select name="marketLeadership" className="form-select" value={formData.marketLeadership} onChange={handleInputChange}>
+                                        <option value="Leader">Market Leader</option>
+                                        <option value="Strong Challenger">Strong Challenger</option>
+                                        <option value="Follower">Follower</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Industry Growth Potential</label>
+                                    <select name="industryGrowth" className="form-select" value={formData.industryGrowth} onChange={handleInputChange}>
+                                        <option value="High">High (&gt;20%)</option>
+                                        <option value="Moderate">Moderate (10-20%)</option>
+                                        <option value="Low">Low (&lt;10%)</option>
+                                    </select>
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Business Risk</label>
+                                    <select name="businessRisk" className="form-select" value={formData.businessRisk} onChange={handleInputChange}>
+                                        <option value="Low">Low</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="High">High</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Business Model Description</label>
+                                    <textarea name="businessModel" className="form-textarea" value={formData.businessModel} onChange={(e) => handleInputChange({target: {name: 'businessModel', value: e.target.value}})} placeholder="Describe the business model and its strengths..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Financial Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'financial' ? 'active' : ''}`}>
+                            <div className="card-title">Financial Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Revenue Growth (%) YoY</label>
+                                    <input type="number" name="revenueGrowth" className="form-input" value={formData.revenueGrowth} onChange={handleInputChange} placeholder="e.g., 18.5" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Profit Growth (%) YoY</label>
+                                    <input type="number" name="profitGrowth" className="form-input" value={formData.profitGrowth} onChange={handleInputChange} placeholder="e.g., 22.3" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Earnings Per Share (EPS) (₹)</label>
+                                    <input type="number" name="eps" className="form-input" value={formData.eps} onChange={handleInputChange} placeholder="e.g., 125.50" step="0.01" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Return on Equity (ROE) (%)</label>
+                                    <input type="number" name="roe" className="form-input" value={formData.roe} onChange={handleInputChange} placeholder="e.g., 21.5" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Return on Capital Employed (ROCE) (%)</label>
+                                    <input type="number" name="roce" className="form-input" value={formData.roce} onChange={handleInputChange} placeholder="e.g., 19.8" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Debt-to-Equity Ratio</label>
+                                    <input type="number" name="debtToEquity" className="form-input" value={formData.debtToEquity} onChange={handleInputChange} placeholder="e.g., 0.85" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Free Cash Flow (₹ Cr)</label>
+                                    <input type="number" name="freeCashFlow" className="form-input" value={formData.freeCashFlow} onChange={handleInputChange} placeholder="e.g., 8500" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Operating Margin (%)</label>
+                                    <input type="number" name="operatingMargin" className="form-input" value={formData.operatingMargin} onChange={handleInputChange} placeholder="e.g., 18.5" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Net Profit Margin (%)</label>
+                                    <input type="number" name="netMargin" className="form-input" value={formData.netMargin} onChange={handleInputChange} placeholder="e.g., 12.3" step="0.1" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Valuation Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'valuation' ? 'active' : ''}`}>
+                            <div className="card-title">Valuation Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Price-to-Earnings (P/E) Ratio</label>
+                                    <input type="number" name="peRatio" className="form-input" value={formData.peRatio} onChange={handleInputChange} placeholder="e.g., 22.5" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Price-to-Book (P/B) Ratio</label>
+                                    <input type="number" name="pbRatio" className="form-input" value={formData.pbRatio} onChange={handleInputChange} placeholder="e.g., 2.8" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">PEG Ratio</label>
+                                    <input type="number" name="pegRatio" className="form-input" value={formData.pegRatio} onChange={handleInputChange} placeholder="e.g., 1.2" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">EV/EBITDA Ratio</label>
+                                    <input type="number" name="evEbitda" className="form-input" value={formData.evEbitda} onChange={handleInputChange} placeholder="e.g., 14.5" step="0.1" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Dividend Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'dividend' ? 'active' : ''}`}>
+                            <div className="card-title">Dividend Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Dividend Yield (%)</label>
+                                    <input type="number" name="dividendYield" className="form-input" value={formData.dividendYield} onChange={handleInputChange} placeholder="e.g., 3.5" step="0.1" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Dividend Payout Ratio (%)</label>
+                                    <input type="number" name="payoutRatio" className="form-input" value={formData.payoutRatio} onChange={handleInputChange} placeholder="e.g., 45" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Dividend Growth Rate (%) 5Y CAGR</label>
+                                    <input type="number" name="dividendGrowthRate" className="form-input" value={formData.dividendGrowthRate} onChange={handleInputChange} placeholder="e.g., 12.5" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Dividend Payment History</label>
+                                    <textarea name="dividendHistory" className="form-textarea" value={formData.dividendHistory} onChange={(e) => handleInputChange({target: {name: 'dividendHistory', value: e.target.value}})} placeholder="Describe dividend payment history and consistency..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Technical Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'technical' ? 'active' : ''}`}>
+                            <div className="card-title">Technical Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Overall Trend</label>
+                                    <select name="trend" className="form-select" value={formData.trend} onChange={handleInputChange}>
+                                        <option value="Uptrend">Uptrend</option>
+                                        <option value="Neutral">Neutral</option>
+                                        <option value="Downtrend">Downtrend</option>
+                                    </select>
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">50 EMA Position</label>
+                                    <input type="text" name="ema50" className="form-input" value={formData.ema50} onChange={handleInputChange} placeholder="e.g., Above Support" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">200 EMA Position</label>
+                                    <input type="text" name="ema200" className="form-input" value={formData.ema200} onChange={handleInputChange} placeholder="e.g., Strong Support" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">RSI (0-100)</label>
+                                    <input type="number" name="rsi" className="form-input" value={formData.rsi} onChange={handleInputChange} placeholder="e.g., 55" step="0.1" min="0" max="100" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">MACD Signal</label>
+                                    <select name="macd" className="form-select" value={formData.macd} onChange={handleInputChange}>
+                                        <option value="Bullish">Bullish</option>
+                                        <option value="Neutral">Neutral</option>
+                                        <option value="Bearish">Bearish</option>
+                                    </select>
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Volume Analysis</label>
+                                    <select name="volumeAnalysis" className="form-select" value={formData.volumeAnalysis} onChange={handleInputChange}>
+                                        <option value="High">High</option>
+                                        <option value="Average">Average</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Major Support Level (₹)</label>
+                                    <input type="number" name="supportLevel" className="form-input" value={formData.supportLevel} onChange={handleInputChange} placeholder="e.g., 2650" step="0.01" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Major Resistance Level (₹)</label>
+                                    <input type="number" name="resistanceLevel" className="form-input" value={formData.resistanceLevel} onChange={handleInputChange} placeholder="e.g., 3050" step="0.01" />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Risk Analysis Tab */}
+                        <div className={`tab-content ${activeTab === 'risk' ? 'active' : ''}`}>
+                            <div className="card-title">Risk Analysis</div>
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Beta</label>
+                                    <input type="number" name="beta" className="form-input" value={formData.beta} onChange={handleInputChange} placeholder="e.g., 0.95" step="0.01" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Volatility (%)</label>
+                                    <input type="number" name="volatility" className="form-input" value={formData.volatility} onChange={handleInputChange} placeholder="e.g., 28.5" step="0.1" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">Promoter Holding (%)</label>
+                                    <input type="number" name="promoterHolding" className="form-input" value={formData.promoterHolding} onChange={handleInputChange} placeholder="e.g., 45.5" step="0.1" min="0" max="100" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">Promoter Pledge (%)</label>
+                                    <input type="number" name="promoterPledge" className="form-input" value={formData.promoterPledge} onChange={handleInputChange} placeholder="e.g., 12.3" step="0.1" min="0" max="100" />
+                                </div>
+                            </div>
+
+                            <div className="input-group">
+                                <div className="form-field">
+                                    <label className="form-label">FII Holding (%)</label>
+                                    <input type="number" name="fiiHolding" className="form-input" value={formData.fiiHolding} onChange={handleInputChange} placeholder="e.g., 18.5" step="0.1" min="0" max="100" />
+                                </div>
+                                <div className="form-field">
+                                    <label className="form-label">DII Holding (%)</label>
+                                    <input type="number" name="diiHolding" className="form-input" value={formData.diiHolding} onChange={handleInputChange} placeholder="e.g., 22.3" step="0.1" min="0" max="100" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="card">
+                        <div className="button-group">
+                            <button className="btn btn-primary" onClick={handleGenerateSummary}>Generate Summary Report</button>
+                            <button className="btn btn-secondary" onClick={handleClearForm}>Clear All Data</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<StockDashboard />);
+    </script>
+</body>
+</html>
